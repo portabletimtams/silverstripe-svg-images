@@ -21,6 +21,22 @@ class SVGImage extends Image
         return parent::getFileType();
     }
 
+    /**
+     * SVGs cannot be rasterised by the image manipulation pipeline, so report
+     * them as non-image to match DBFile::getIsImage()'s MIME-based check.
+     *
+     * Without this override, ThumbnailGenerator::generateThumbnail (Generates=false
+     * flow used by AssetAdminOpen) crashes: it calls existingOnly() which swaps the
+     * SVGImage for a DBFile, then calls getImageBackend() on it. DBFile rejects SVG
+     * via its supported_images list and returns null; the vendor doesn't null-guard.
+     */
+    public function getIsImage()
+    {
+        if ($this->getExtension() === 'svg') return false;
+
+        return parent::getIsImage();
+    }
+
     public function getDimensions($dim = "string")
     {
         if ($this->getExtension() !== 'svg' || !$this->exists()) return parent::getDimensions($dim);
